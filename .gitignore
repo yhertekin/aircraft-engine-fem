@@ -1,0 +1,18 @@
+# C++ build
+build/
+*.exe
+*.o
+*.h5
+
+# Node.js
+node_modules/
+api/dist/
+frontend/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
