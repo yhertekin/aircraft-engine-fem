@@ -54,6 +54,24 @@ app.post("/simulate", (req: Request, res: Response) => {
     coldEnd = 25.0,
   }: SimulationParams = req.body;
 
+  const isFiniteNumber = (v: unknown): v is number =>
+    typeof v === "number" && Number.isFinite(v);
+
+  if (!isFiniteNumber(nodes) || !Number.isInteger(nodes)) {
+    res.status(400).json({ error: "nodes must be an integer" });
+    return;
+  }
+  if (
+    !isFiniteNumber(length) ||
+    !isFiniteNumber(conductivity) ||
+    !isFiniteNumber(hotEnd) ||
+    !isFiniteNumber(coldEnd)
+  ) {
+    res.status(400).json({
+      error: "length, conductivity, hotEnd, and coldEnd must be numbers",
+    });
+    return;
+  }
   if (nodes < 2 || nodes > 50) {
     res.status(400).json({ error: "nodes must be between 2 and 50" });
     return;

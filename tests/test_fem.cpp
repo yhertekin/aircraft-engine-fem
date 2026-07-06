@@ -123,3 +123,13 @@ TEST(ErrorHandling, ZeroLengthElementThrows) {
 
     EXPECT_THROW(Solver::solveThermal(nodes, elements, bcs), std::domain_error);
 }
+
+// TEST 9: aynı node'a iki sınır kosulu exception fırlatmalı
+TEST(ErrorHandling, DuplicateBoundaryConditionNodeThrows) {
+    std::vector<Node> nodes = {Node(0.0, 0.0), Node(1.0, 0.0)};
+    std::vector<Element> elements = {Element(0, 1, 50.0)};
+    std::vector<BoundaryCondition> bcs = {{0, 100.0}, {0, 25.0}};
+
+    EXPECT_THROW(Solver::solveThermal(nodes, elements, bcs),
+                 std::invalid_argument);
+}

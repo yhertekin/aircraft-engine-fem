@@ -12,17 +12,17 @@ namespace po = boost::program_options;
 
 int main(int argc, char* argv[]) {
     po::options_description desc("Aircraft Engine FEM Thermal Solver");
-    desc.add_options()("help, h", "Show help message")(
-        "nodes, n", po::value<int>()->default_value(4), "Number of nodes")(
-        "length, l", po::value<double>()->default_value(3.0),
-        "Rod length in meters")("conductivity, k",
+    desc.add_options()("help,h", "Show help message")(
+        "nodes,n", po::value<int>()->default_value(4), "Number of nodes")(
+        "length,l", po::value<double>()->default_value(3.0),
+        "Rod length in meters")("conductivity,k",
                                 po::value<double>()->default_value(50.0),
                                 "Thermal conductivity in W/m.K")(
         "hot-end", po::value<double>()->default_value(100.0),
         "Temperature at hot end in Celsius")(
         "cold-end", po::value<double>()->default_value(25.0),
         "Temperature at cold end in Celsius")(
-        "output, o",
+        "output,o",
         po::value<std::string>()->default_value("simulation_results.h5"),
         "Output HDF5 filename")("json", "Output results as JSON to stdout");
 

@@ -35,10 +35,21 @@ class Solver {
         for (const auto& bc : bcs) {
             if (bc.nodeIndex < 0 || bc.nodeIndex >= numNodes) {
                 throw std::out_of_range(
-                    "Solve error: boundary condition node index " +
-                    std::to_string(bc.nodeIndex) +
-                    " is out of range (0 to ) + " +
+                    "Solver error: boundary condition node index " +
+                    std::to_string(bc.nodeIndex) + " is out of range (0 to " +
                     std::to_string(numNodes - 1) + ").");
+            }
+        }
+
+        for (size_t i = 0; i < bcs.size(); ++i) {
+            for (size_t j = i + 1; j < bcs.size(); ++j) {
+                if (bcs[i].nodeIndex == bcs[j].nodeIndex) {
+                    throw std::invalid_argument(
+                        "Solver error: duplicate boundary condition on node "
+                        "index " +
+                        std::to_string(bcs[i].nodeIndex) +
+                        "; boundary conditions must target distinct nodes.");
+                }
             }
         }
 
