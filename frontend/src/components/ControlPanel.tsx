@@ -1,29 +1,37 @@
 import { useState } from "react";
 import type { SimulationParams } from "../types/simulation";
-
-const MATERIALS = [
-  { name: "Steel", k: 50 },
-  { name: "Aluminum", k: 205 },
-  { name: "Titanium", k: 22 },
-  { name: "Inconel 718", k: 11 },
-];
+import { MATERIALS } from "../constants/materials";
+import { DEFAULT_PARAMS } from "../constants/simulation";
+import Slider from "./controls/Slider";
+import ColdBcSection from "./controls/ColdBcSection";
+import AdvancedPhysicsSection from "./controls/AdvancedPhysicsSection";
+import TransientSection from "./controls/TransientSection";
+import DimensionSelector from "./controls/DimensionSelector";
+import Controls2D from "./controls/Controls2D";
+import Controls3D from "./controls/Controls3D";
 
 interface Props {
   onRun: (params: SimulationParams) => void;
   isLoading: boolean;
+  onParamsChange?: (params: SimulationParams) => void;
+  onCancel?: () => void;
+  statusLabel?: string;
 }
 
-export default function ControlPanel({ onRun, isLoading }: Props) {
-  const [params, setParams] = useState<SimulationParams>({
-    nodes: 4,
-    length: 3.0,
-    conductivity: 50.0,
-    hotEnd: 100.0,
-    coldEnd: 25.0,
-  });
+export default function ControlPanel({
+  onRun,
+  isLoading,
+  onParamsChange,
+  onCancel,
+  statusLabel,
+}: Props) {
+  const [params, setParams] = useState<SimulationParams>(DEFAULT_PARAMS);
 
-  const set = (key: keyof SimulationParams, value: number) =>
-    setParams((p) => ({ ...p, [key]: value }));
+  const patch = (p: Partial<SimulationParams>) => {
+    const next = { ...params, ...p };
+    setParams(next);
+    onParamsChange?.(next);
+  };
 
   return (
     <aside
@@ -34,6 +42,7 @@ export default function ControlPanel({ onRun, isLoading }: Props) {
         display: "flex",
         flexDirection: "column",
         gap: 14,
+        overflowY: "auto",
       }}
     >
       <span
@@ -47,76 +56,88 @@ export default function ControlPanel({ onRun, isLoading }: Props) {
         Simulation Parameters
       </span>
 
-      {(
-        [
-          { label: "Hot End (°C)", key: "hotEnd", min: 0, max: 2000, step: 10 },
-          {
-            label: "Cold End (°C)",
-            key: "coldEnd",
-            min: -50,
-            max: 500,
-            step: 5,
-          },
-          { label: "Nodes", key: "nodes", min: 2, max: 20, step: 1 },
-          {
-            label: "Conductivity W/m·K",
-            key: "conductivity",
-            min: 1,
-            max: 400,
-            step: 1,
-          },
-          { label: "Length (m)", key: "length", min: 0.5, max: 20, step: 0.5 },
-        ] as const
-      ).map(({ label, key, min, max, step }) => (
-        <div key={key}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginBottom: 4,
-            }}
-          >
-            <span style={{ fontSize: 11, color: "#6B7FA3" }}>{label}</span>
-            <span
-              style={{
-                fontSize: 11,
-                color: "#00D4FF",
-                fontFamily: "monospace",
-              }}
-            >
-              {params[key]}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={params[key]}
-            onChange={(e) => set(key, parseFloat(e.target.value))}
-            style={{ width: "100%", accentColor: "#00D4FF" }}
+      <DimensionSelector dim={params.dim} onChange={(d) => patch({ dim: d })} />
+
+      {params.dim === 1 && (
+        <>
+          {(
+            [
+              { label: "Hot End (°C)", key: "hotEnd", min: 0, max: 2000, step: 10 },
+              {
+                label: "Cold End (°C)",
+                key: "coldEnd",
+                min: -50,
+                max: 500,
+                step: 5,
+              },
+              { label: "Nodes", key: "nodes", min: 2, max: 20, step: 1 },
+              {
+                label: "Conductivity W/m·K",
+                key: "conductivity",
+                min: 1,
+                max: 400,
+                step: 1,
+              },
+              { label: "Length (m)", key: "length", min: 0.5, max: 20, step: 0.5 },
+            ] as const
+          ).map(({ label, key, min, max, step }) => (
+            <Slider
+              key={key}
+              label={label}
+              value={params[key]}
+              min={min}
+              max={max}
+              step={step}
+              onChange={(v) => patch({ [key]: v })}
+            />
+          ))}
+
+          <ColdBcSection
+            coldBcType={params.coldBcType}
+            convH={params.convH}
+            emissivity={params.emissivity}
+            onChange={patch}
           />
-        </div>
-      ))}
+
+          <AdvancedPhysicsSection
+            heatGen={params.heatGen}
+            kTempCoeff={params.kTempCoeff}
+            kRefTemp={params.kRefTemp}
+            onChange={patch}
+          />
+
+          <TransientSection
+            transient={params.transient}
+            dt={params.dt}
+            numSteps={params.numSteps}
+            density={params.density}
+            specificHeat={params.specificHeat}
+            initialTemp={params.initialTemp}
+            onChange={patch}
+          />
+        </>
+      )}
+
+      {params.dim === 2 && <Controls2D params={params} onChange={patch} />}
+      {params.dim === 3 && <Controls3D params={params} onChange={patch} />}
 
       <button
-        onClick={() => onRun(params)}
-        disabled={isLoading}
+        onClick={() => (isLoading ? onCancel?.() : onRun(params))}
         style={{
           padding: "11px",
           marginTop: 4,
           background: isLoading ? "#1E2740" : "#00D4FF",
-          color: isLoading ? "#6B7FA3" : "#0A0E1A",
-          border: "none",
+          color: isLoading ? "#FF4D00" : "#0A0E1A",
+          border: isLoading ? "1px solid #FF4D0055" : "none",
           borderRadius: 4,
           fontSize: 11,
           fontWeight: 700,
           letterSpacing: "0.1em",
           textTransform: "uppercase",
-          cursor: isLoading ? "wait" : "pointer",
+          cursor: "pointer",
         }}
       >
-        {isLoading ? "⟳  Solving..." : "▶  Run Simulation"}
+        {isLoading ? `✕  ${statusLabel ?? "Cancel"}` : "▶  Run Simulation"}
       </button>
 
       <div style={{ borderTop: "1px solid #1E2740", paddingTop: 14 }}>
@@ -138,10 +159,16 @@ export default function ControlPanel({ onRun, isLoading }: Props) {
             gap: 5,
           }}
         >
-          {MATERIALS.map(({ name, k }) => (
+          {MATERIALS.map(({ name, k, density, specificHeat }) => (
             <button
               key={name}
-              onClick={() => set("conductivity", k)}
+              onClick={() =>
+                patch(
+                  params.dim === 1
+                    ? { conductivity: k, density, specificHeat }
+                    : { conductivity: k },
+                )
+              }
               style={{
                 display: "flex",
                 justifyContent: "space-between",

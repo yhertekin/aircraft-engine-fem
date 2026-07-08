@@ -24,7 +24,7 @@ target_link_libraries(fem_solver PRIVATE
 
 )
 
-add_executable(fem_tests tests/test_fem.cpp)
+add_executable(fem_tests tests/test_fem.cpp tests/test_fem_2d.cpp tests/test_fem_3d.cpp)
 
 target_include_directories(fem_tests PRIVATE
     src/
